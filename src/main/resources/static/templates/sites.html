@@ -1,0 +1,89 @@
+<script type="text/x-template" id="tpl-sites">
+  <div>
+    <div class="table-toolbar">
+      <el-button type="primary" icon="el-icon-plus" @click="openCreate">新建站点</el-button>
+      <el-button @click="load" icon="el-icon-refresh">刷新</el-button>
+    </div>
+    <el-table :data="pagedItems" v-loading="loading" border>
+      <el-table-column prop="siteId" label="ID" width="80"></el-table-column>
+      <el-table-column prop="targetIp" label="上游IP" width="140"></el-table-column>
+      <el-table-column prop="targetPort" label="上游端口" width="100"></el-table-column>
+      <el-table-column prop="localPort" label="监听端口" width="100"></el-table-column>
+      <el-table-column prop="https" label="HTTPS" width="90">
+        <template slot-scope="{row}"><el-tag :type="row.https?'success':'info'">{{row.https? '是':'否'}}</el-tag></template>
+      </el-table-column>
+      <el-table-column prop="protectLevel" label="防护等级" width="110"></el-table-column>
+      <el-table-column prop="ccProtectEnable" label="CC防护" width="100">
+        <template slot-scope="{row}"><el-tag :type="row.ccProtectEnable?'success':'info'">{{row.ccProtectEnable? '开启':'关闭'}}</el-tag></template>
+      </el-table-column>
+      <el-table-column prop="status" label="状态" width="90">
+        <template slot-scope="{row}"><el-tag :type="row.status?'success':'warning'">{{row.status? '运行中':'已停止'}}</el-tag></template>
+      </el-table-column>
+      <el-table-column label="操作" width="420" fixed="right">
+        <template slot-scope="{row}">
+          <el-button size="mini" @click="edit(row)">编辑</el-button>
+          <el-button size="mini" type="primary" @click="updateLevel(row)">调整等级</el-button>
+          <el-button size="mini" type="warning" v-if="!row.status" @click="start(row)">启动</el-button>
+          <el-button size="mini" type="danger" v-else @click="stop(row)">停止</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div style="margin-top:8px;" class="text-right">
+      <el-pagination
+        layout="prev, pager, next, jumper, sizes, total"
+        :page-sizes="[10,20,50]"
+        :page-size.sync="query.size"
+        :current-page.sync="query.page"
+        :total="total"
+      ></el-pagination>
+    </div>
+
+    <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="600px">
+      <el-form :model="form" label-width="120px">
+        <el-form-item label="上游IP"><el-input v-model="form.targetIp"></el-input></el-form-item>
+        <el-form-item label="上游端口"><el-input-number v-model="form.targetPort" :min="1" :max="65535"></el-input-number></el-form-item>
+        <el-form-item label="监听端口"><el-input-number v-model="form.localPort" :min="1" :max="65535"></el-input-number></el-form-item>
+        <el-form-item label="HTTPS"><el-switch v-model="form.https"></el-switch></el-form-item>
+        <el-form-item label="选择证书" v-if="form.https">
+          <el-select v-model="form.backendTrustCertPath" placeholder="选择已上传的证书" style="width:100%">
+            <el-option v-for="c in (form.__certs||[])" :key="c.certId" :label="c.fileName + '（' + c.filePath + '）'" :value="c.filePath"></el-option>
+          </el-select>
+          <div class="muted">证书由“系统管理 → 证书管理”上传；保存时将提交所选证书路径。</div>
+        </el-form-item>
+        <el-form-item label="防护等级">
+          <el-select v-model="form.protectLevel" style="width:100%">
+            <el-option :value="0" label="仅代理"></el-option>
+            <el-option :value="1" label="低"></el-option>
+            <el-option :value="2" label="中"></el-option>
+            <el-option :value="3" label="高"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="启用CC防护"><el-switch v-model="form.ccProtectEnable"></el-switch></el-form-item>
+        <el-form-item label="CC阈值"><el-input-number v-model="form.ccThreshold" :min="1"></el-input-number></el-form-item>
+        <el-form-item label="CC窗口(秒)"><el-input-number v-model="form.ccWindow" :min="10"></el-input-number></el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="dialogVisible=false">取 消</el-button>
+        <el-button type="primary" @click="save">保 存</el-button>
+      </div>
+    </el-dialog>
+
+    <el-dialog title="调整防护等级" :visible.sync="levelDialogVisible" width="400px">
+      <div>站点：<span class="mono">{{current?.siteId}}</span></div>
+      <div style="margin-top:12px;">
+        <el-select v-model="currentLevel" placeholder="选择等级" style="width:100%">
+          <el-option :value="0" label="仅代理"></el-option>
+          <el-option :value="1" label="低"></el-option>
+          <el-option :value="2" label="中"></el-option>
+          <el-option :value="3" label="高"></el-option>
+        </el-select>
+      </div>
+      <div slot="footer">
+        <el-button @click="levelDialogVisible=false">取 消</el-button>
+        <el-button type="primary" @click="confirmUpdateLevel">确 定</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</script>
+
+

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.WafSiteMapper">
+
+    <resultMap id="BaseResultMap" type="org.example.miniwaf.model.entity.WafSite">
+        <id column="site_id" property="siteId" jdbcType="INTEGER"/>
+        <result column="target_ip" property="targetIp" jdbcType="VARCHAR"/>
+        <result column="target_port" property="targetPort" jdbcType="INTEGER"/>
+        <result column="local_port" property="localPort" jdbcType="INTEGER"/>
+        <result column="https" property="https" jdbcType="BOOLEAN"/>
+        <result column="backend_trust_cert_path" property="backendTrustCertPath" jdbcType="VARCHAR"/>
+        <result column="protect_level" property="protectLevel" jdbcType="INTEGER"/>
+        <result column="cc_protect_enable" property="ccProtectEnable" jdbcType="BOOLEAN"/>
+        <result column="cc_threshold" property="ccThreshold" jdbcType="INTEGER"/>
+        <result column="cc_window" property="ccWindow" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="BOOLEAN"/>
+        <result column="created_at" property="createdAt" jdbcType="BIGINT"/>
+        <result column="updated_at" property="updatedAt" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <select id="getWafSites" resultMap="BaseResultMap">
+        SELECT * FROM waf_sites ORDER BY site_id ASC
+    </select>
+
+    <select id="getWafSiteBySiteId" resultMap="BaseResultMap">
+        SELECT * FROM waf_sites WHERE site_id = #{siteId}
+    </select>
+
+    <update id="updateWafSiteById" parameterType="org.example.miniwaf.model.entity.WafSite">
+        UPDATE waf_sites
+        <set>
+            <if test="targetIp != null">target_ip = #{targetIp},</if>
+            <if test="targetPort != null">target_port = #{targetPort},</if>
+            <if test="localPort != null">local_port = #{localPort},</if>
+            <if test="https != null">https = #{https},</if>
+            <if test="backendTrustCertPath != null">backend_trust_cert_path = #{backendTrustCertPath},</if>
+                        <if test="protectLevel != null">protect_level = #{protectLevel},</if>
+            <if test="ccProtectEnable != null">cc_protect_enable = #{ccProtectEnable},</if>
+            <if test="ccThreshold != null">cc_threshold = #{ccThreshold},</if>
+            <if test="ccWindow != null">cc_window = #{ccWindow},</if>
+            updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000)
+        </set>
+        WHERE site_id = #{siteId}
+    </update>
+
+    <update id="updateWafSiteStatusById" parameterType="org.example.miniwaf.model.entity.WafSite">
+        UPDATE waf_sites SET status = #{status},updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000) WHERE site_id = #{siteId}
+    </update>
+
+    <update id="updateWafSiteProtectLevelById" parameterType="org.example.miniwaf.model.entity.WafSite">
+        UPDATE waf_sites SET protect_level = #{protectLevel},updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000) WHERE site_id = #{siteId}
+    </update>
+
+    <insert id="addWafSite" parameterType="org.example.miniwaf.model.entity.WafSite" useGeneratedKeys="true" keyProperty="siteId">
+        insert into waf_sites (target_ip,target_port,local_port,https,backend_trust_cert_path,protect_level,cc_protect_enable,cc_threshold,cc_window,status,created_at,updated_at)
+        VALUES (#{targetIp},#{targetPort},#{localPort},#{https},#{backendTrustCertPath},#{protectLevel},#{ccProtectEnable},#{ccThreshold},#{ccWindow},#{status},FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000),FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000))
+    </insert>
+
+</mapper>

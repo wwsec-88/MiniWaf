@@ -1,0 +1,63 @@
+<script type="text/x-template" id="tpl-cc">
+  <div>
+    <div class="table-toolbar">
+      <el-input-number v-model="query.siteId" :min="1" placeholder="站点ID" style="width:160px"></el-input-number>
+      <el-input v-model="query.ip" placeholder="攻击IP" clearable style="width:200px"></el-input>
+      <el-date-picker
+        v-model="query.range"
+        type="datetimerange"
+        :default-time="['00:00:00','23:59:59']"
+        start-placeholder="开始时间"
+        end-placeholder="结束时间"
+        align="right"
+        value-format="timestamp"
+        range-separator="至"
+        style="width: 420px">
+      </el-date-picker>
+      <el-select v-model="query.sortField" placeholder="排序" clearable style="width:160px">
+        <el-option value="windowStart" label="窗口开始"></el-option>
+        <el-option value="lastRequest" label="最近请求"></el-option>
+        <el-option value="requestCount" label="请求次数"></el-option>
+      </el-select>
+      <el-select v-model="query.sortOrder" placeholder="顺序" clearable style="width:120px">
+        <el-option value="DESC" label="倒序"></el-option>
+        <el-option value="ASC" label="正序"></el-option>
+      </el-select>
+      <el-button type="primary" icon="el-icon-search" @click="load">查询</el-button>
+      <el-button icon="el-icon-refresh" @click="reset">重置</el-button>
+    </div>
+    <el-table :data="items" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80"></el-table-column>
+      <el-table-column prop="siteId" label="站点ID" width="100"></el-table-column>
+      <el-table-column prop="ip" label="IP" width="160"></el-table-column>
+      <el-table-column prop="requestCount" label="请求数" width="100"></el-table-column>
+      <el-table-column prop="windowStart" label="窗口开始" width="200">
+        <template slot-scope="scope">{{formatTs(scope.row.windowStart)}}</template>
+      </el-table-column>
+      <el-table-column prop="lastRequest" label="最近请求" width="200">
+        <template slot-scope="scope">{{formatTs(scope.row.lastRequest)}}</template>
+      </el-table-column>
+      <el-table-column prop="blockedUntil" label="封禁到期" width="200">
+        <template slot-scope="scope">{{formatTs(scope.row.blockedUntil)}}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="140" fixed="right">
+        <template slot-scope="{row}">
+          <el-button size="mini" type="danger" @click="del(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div style="margin-top:8px;" class="text-right">
+      <el-pagination
+        layout="prev, pager, next, jumper, sizes, total"
+        :page-sizes="[10,20,50]"
+        :page-size.sync="query.size"
+        :current-page.sync="query.page"
+        :total="total"
+        @current-change="load"
+        @size-change="load"
+      ></el-pagination>
+    </div>
+  </div>
+</script>
+
+

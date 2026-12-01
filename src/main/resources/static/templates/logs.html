@@ -1,0 +1,149 @@
+<script type="text/x-template" id="tpl-logs">
+  <div>
+    <div class="table-toolbar">
+      <el-input-number v-model="query.siteId" :min="1" placeholder="站点ID" style="width:140px"></el-input-number>
+      <el-input v-model="query.sourceIp" placeholder="源IP (可选)" clearable style="width:180px"></el-input>
+      <el-select v-model="query.attackTypeOp" placeholder="条件" style="width:100px">
+        <el-option value="eq" label="等于"></el-option>
+        <el-option value="ne" label="不等于"></el-option>
+      </el-select>
+      <el-select v-model="query.attackType" placeholder="攻击类型" clearable filterable style="width:180px">
+        <el-option
+          v-for="opt in attackTypeOptions"
+          :key="opt.value"
+          :value="opt.value"
+          :label="opt.label"
+        ></el-option>
+      </el-select>
+      <el-select v-model="query.dangerLevel" placeholder="等级" clearable style="width:140px">
+        <el-option :value="1" label="低"></el-option>
+        <el-option :value="2" label="中"></el-option>
+        <el-option :value="3" label="高"></el-option>
+        <el-option :value="4" label="严重"></el-option>
+      </el-select>
+      <el-date-picker
+        v-model="query.range"
+        type="datetimerange"
+        :default-time="['00:00:00','23:59:59']"
+        start-placeholder="开始时间"
+        end-placeholder="结束时间"
+        align="right"
+        value-format="timestamp"
+        range-separator="至"
+        style="width: 420px">
+      </el-date-picker>
+      <el-button type="primary" icon="el-icon-search" @click="load">查询</el-button>
+      <el-button icon="el-icon-refresh" @click="reset">重置</el-button>
+      <el-button type="success" icon="el-icon-download" @click="exportCsv">导出 CSV</el-button>
+    </div>
+    <el-table :data="items" v-loading="loading" border @row-dblclick="show(row)">
+      <el-table-column prop="sourceIp" label="源IP" width="160" show-overflow-tooltip></el-table-column>
+      <el-table-column prop="siteId" label="站点ID" width="90"></el-table-column>
+      <el-table-column prop="requestMethod" label="方法" width="80"></el-table-column>
+      <el-table-column prop="uri" label="URI" show-overflow-tooltip></el-table-column>
+      <el-table-column label="类型" width="100">
+        <template slot-scope="scope">{{attackTypeText(scope.row.attackType)}}</template>
+      </el-table-column>
+      <el-table-column label="等级" width="100">
+        <template slot-scope="scope">
+          <template v-if="scope.row.dangerLevel===4">
+            <el-tag type="danger" effect="plain">严重</el-tag>
+          </template>
+          <template v-else-if="scope.row.dangerLevel===3">
+            <el-tag type="warning">高危</el-tag>
+          </template>
+          <template v-else-if="scope.row.dangerLevel===2">
+            <el-tag type="warning" effect="plain">中危</el-tag>
+          </template>
+          <template v-else>
+            <el-tag type="info">低危</el-tag>
+          </template>
+        </template>
+      </el-table-column>
+      <el-table-column label="时间" width="180">
+        <template slot-scope="scope">{{formatTs(scope.row.logTime)}}</template>
+      </el-table-column>
+      <el-table-column prop="action" label="动作" width="90"></el-table-column>
+      <el-table-column label="操作" width="120" fixed="right">
+        <template slot-scope="{row}">
+          <el-button size="mini" @click="show(row)">详情</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div style="margin-top:8px; display:flex; justify-content:flex-end; align-items:center; gap:8px;" class="text-right">
+      <el-pagination
+        layout="prev, pager, next, jumper, sizes, total"
+        :page-sizes="[10,20,50]"
+        :page-size.sync="query.size"
+        :current-page.sync="query.page"
+        :total="total"
+        @current-change="load"
+        @size-change="load"
+      ></el-pagination>
+      <span style="display:inline-block; vertical-align:middle;">
+        <el-select v-model="autoRefreshMs" size="mini" placeholder="刷新" style="width:110px">
+          <el-option :value="0" label="不刷新"></el-option>
+          <el-option :value="60000" label="1分钟"></el-option>
+          <el-option :value="300000" label="5分钟"></el-option>
+          <el-option :value="600000" label="10分钟"></el-option>
+        </el-select>
+      </span>
+    </div>
+
+    <el-dialog title="日志详情" :visible.sync="detailVisible" top="5vh" width="960px">
+      <el-descriptions :column="4" border class="log-detail-desc">
+        <el-descriptions-item label="LogID" :span="4"><span class="mono">{{detail.logId}}</span></el-descriptions-item>
+        <el-descriptions-item label="站点ID">{{detail.siteId}}</el-descriptions-item>
+        <el-descriptions-item label="方法">{{detail.requestMethod}}</el-descriptions-item>
+        <el-descriptions-item label="源IP">{{detail.sourceIp}}</el-descriptions-item>
+        <el-descriptions-item label="源端口">{{detail.sourcePort}}</el-descriptions-item>
+        <el-descriptions-item label="规则ID" :span="2">{{detail.ruleId || '-'}}</el-descriptions-item>
+        <el-descriptions-item label="主机" :span="2">{{detail.host}}</el-descriptions-item>
+        <el-descriptions-item label="URI" :span="4">
+          <div class="mono uri-content" style="display:block; width:100%; max-height:4.2em; overflow-y:auto; overflow-x:hidden; word-break:break-all; white-space:normal; line-height:1.4;">
+            {{detail.uri}}
+          </div>
+        </el-descriptions-item>
+        <el-descriptions-item label="攻击类型" :span="2">{{attackTypeText(detail.attackType)}}</el-descriptions-item>
+        <el-descriptions-item label="危险等级" :span="2">
+          <template v-if="isSevere(detail.dangerLevel)">
+            <el-tag type="danger" effect="plain">严重</el-tag>
+          </template>
+          <template v-else>
+            <el-tag :type="dangerTagType(detail.dangerLevel)">{{dangerText(detail.dangerLevel)}}</el-tag>
+          </template>
+        </el-descriptions-item>
+        <el-descriptions-item label="动作" :span="2">{{detail.action}}</el-descriptions-item>
+        <el-descriptions-item label="时间" :span="2">{{formatTs(detail.logTime)}}</el-descriptions-item>
+      </el-descriptions>
+      <el-divider></el-divider>
+      <div style="display:flex; gap:12px;">
+        <div style="flex:1;">
+          <div class="muted" style="margin-bottom:4px;">请求数据包</div>
+          <el-input type="textarea" :rows="18" :value="buildRequestPacket(detail)" class="mono" readonly></el-input>
+        </div>
+        <div style="flex:1;">
+          <div class="muted" style="margin-bottom:4px;">响应数据包</div>
+          <el-input type="textarea" :rows="18" :value="buildResponsePacket(detail)" class="mono" readonly></el-input>
+        </div>
+      </div>
+      <div slot="footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <el-button type="primary" :loading="aiLoading" @click="aiJudge(detail)">AI研判</el-button>
+        </div>
+        <div>
+          <el-button @click="detailVisible=false">关 闭</el-button>
+        </div>
+      </div>
+    </el-dialog>
+
+    <el-dialog title="AI 研判结果" :visible.sync="aiVisible" width="720px">
+      <div style="white-space:pre-wrap; line-height:1.6;">{{aiResult||'暂无结果'}}</div>
+      <div slot="footer">
+        <el-button type="primary" @click="aiVisible=false">确 定</el-button>
+      </div>
+    </el-dialog>
+  </div>
+</script>
+
+

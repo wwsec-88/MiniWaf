@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.WafLogMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="LogMap" type="org.example.miniwaf.model.entity.WafLog">
+        <id property="logId" column="log_id" jdbcType="VARCHAR"/>
+        <result property="siteId" column="site_id" jdbcType="INTEGER"/>
+        <result property="sourceIp" column="source_ip" jdbcType="VARCHAR"/>
+        <result property="sourcePort" column="source_port" jdbcType="VARCHAR"/>
+        <result property="requestMethod" column="request_method" jdbcType="VARCHAR"/>
+        <result property="host" column="host" jdbcType="VARCHAR"/>
+        <result property="uri" column="request_uri" jdbcType="VARCHAR"/>
+        <result property="requestHeaders" column="request_headers" jdbcType="VARCHAR"/>
+        <result property="requestBody" column="request_body" jdbcType="VARCHAR"/>
+        <result property="responseHeader" column="response_headers" jdbcType="VARCHAR"/>
+        <result property="responseBody" column="response_body" jdbcType="VARCHAR"/>
+        <result property="attackType" column="attack_type" jdbcType="INTEGER"/>
+        <result property="dangerLevel" column="danger_level" jdbcType="INTEGER"/>
+        <result property="sourceCity" column="source_city" jdbcType="VARCHAR"/>
+        <result property="ruleId" column="rule_id" jdbcType="INTEGER"/>
+        <result property="action" column="action" jdbcType="VARCHAR"/>
+        <result property="responseStatus" column="response_status" jdbcType="INTEGER"/>
+        <result property="logTime" column="log_time" jdbcType="BIGINT"/>
+    </resultMap>
+
+    <!-- 插入日志 -->
+    <insert id="insertLog" parameterType="org.example.miniwaf.model.entity.WafLog">
+        INSERT INTO waf_logs (
+            log_id, site_id, source_ip, source_port,request_method, host, request_uri,
+            request_headers, request_body, response_headers, response_body,
+            attack_type, danger_level, source_city, rule_id, action, response_status, log_time
+        ) VALUES (
+            #{logId}, #{siteId}, #{sourceIp}, #{sourcePort}, #{requestMethod}, #{host}, #{uri},
+            #{requestHeaders}, #{requestBody}, #{responseHeader}, #{responseBody},
+            #{attackType}, #{dangerLevel}, #{sourceCity}, #{ruleId}, #{action}, #{responseStatus}, #{logTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询 -->
+    <select id="getLogByLogId" resultMap="LogMap">
+        SELECT * FROM waf_logs WHERE log_id = #{logId}
+    </select>
+
+    <!-- 分页查询全部 -->
+    <select id="getAllLogs" resultMap="LogMap">
+    <![CDATA[
+        SELECT log_id, site_id, source_ip, source_city, request_method, host, request_uri, attack_type, danger_level, `action`,log_time
+        FROM waf_logs
+        ORDER BY log_time DESC
+        LIMIT
+            <choose>
+            <when test="limit != null">#{limit}</when>
+            <otherwise>10</otherwise> <!-- 默认值为10 -->
+            </choose>
+        OFFSET
+            <choose>
+            <when test="offset != null">#{offset}</when>
+            <otherwise>0</otherwise> <!-- 默认值为0 -->
+            </choose>
+        ]]>
+    </select>
+
+    <!-- 多条件查询 -->
+    <!--
+    多条件查询日志
+    参数类型为 Map，可包含以下可选查询条件：
+      - siteId: 站点ID，精确匹配
+      - sourceIp: 客户端IP，非空精确匹配
+      - attackType: 攻击类型，精确匹配
+      - dangerLevel: 危险等级，精确匹配
+      - startTime: 开始时间（毫秒时间戳），查询 log_time 大于等于该值
+      - endTime: 结束时间（毫秒时间戳），查询 log_time 小于等于该值
+
+    分页参数：
+      - limit: 每页条数
+      - offset: 偏移量（起始行数）
+
+    结果根据日志时间倒序排序
+    -->
+    <select id="searchLogs" resultMap="LogMap" parameterType="map">
+        SELECT log_id, site_id, source_ip, source_city, request_method, host, request_uri, attack_type, danger_level, `action`, log_time
+        FROM waf_logs
+        <where>
+            <if test="siteId != null">AND site_id = #{siteId}</if>
+            <if test="sourceIp != null and sourceIp != ''">AND source_ip like CONCAT(#{sourceIp}, '%')</if>
+            <if test="sourceCity != null and sourceCity != ''">AND source_city = #{sourceCity}</if>
+            <if test="attackType != null">
+                <choose>
+                    <when test="attackTypeOp != null and attackTypeOp == 'ne'">AND attack_type != #{attackType}</when>
+                    <otherwise>AND attack_type = #{attackType}</otherwise>
+                </choose>
+            </if>
+            <if test="dangerLevel != null">AND danger_level = #{dangerLevel}</if>
+            <if test="startTime != null">AND log_time &gt;= #{startTime}</if>
+            <if test="endTime != null">AND log_time &lt;= #{endTime}</if>
+        </where>
+        ORDER BY log_time DESC
+        LIMIT
+        <choose>
+            <when test="limit != null">#{limit}</when>
+            <otherwise>10</otherwise> <!-- 默认值为10 -->
+        </choose>
+        OFFSET
+        <choose>
+            <when test="offset != null">#{offset}</when>
+            <otherwise>0</otherwise> <!-- 默认值为0 -->
+        </choose>
+    </select>
+
+
+
+    <!-- 统计多条件查询总数 -->
+    <select id="countSearchLogs" resultType="int" parameterType="map">
+        SELECT COUNT(*) FROM waf_logs
+        <where>
+            <if test="siteId != null">AND site_id = #{siteId}</if>
+            <if test="sourceIp != null and sourceIp != ''">AND source_ip like CONCAT(#{sourceIp}, '%')</if>
+            <if test="sourceCity != null and sourceCity != ''">AND source_city = #{sourceCity}</if>
+            <if test="attackType != null">
+                <choose>
+                    <when test="attackTypeOp != null and attackTypeOp == 'ne'">AND attack_type != #{attackType}</when>
+                    <otherwise>AND attack_type = #{attackType}</otherwise>
+                </choose>
+            </if>
+            <if test="dangerLevel != null">AND danger_level = #{dangerLevel}</if>
+            <if test="startTime != null">AND log_time &gt;= #{startTime}</if>
+            <if test="endTime != null">AND log_time &lt;= #{endTime}</if>
+        </where>
+    </select>
+
+    <!-- 近24小时：按攻击类型分组统计 -->
+    <select id="countByAttackTypeBetween" resultType="map">
+        SELECT attack_type AS attackType, COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+        GROUP BY attack_type
+        ORDER BY total DESC
+    </select>
+
+    <!-- 近24小时：按危险等级分组统计 -->
+    <select id="countByDangerLevelBetween" resultType="map">
+        SELECT danger_level AS dangerLevel, COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+        GROUP BY danger_level
+        ORDER BY danger_level ASC
+    </select>
+
+    <!-- 近24小时：TopN 来源IP -->
+    <select id="topSourceIpBetween" resultType="map">
+        SELECT source_ip AS sourceIp, COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+        GROUP BY source_ip
+        ORDER BY total DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 近24小时：每小时趋势 -->
+    <select id="countPerHourBetween" resultType="map">
+        SELECT DATE_FORMAT(FROM_UNIXTIME(log_time/1000), '%Y-%m-%d %H') AS hourLabel,
+               COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+        GROUP BY DATE_FORMAT(FROM_UNIXTIME(log_time/1000), '%Y-%m-%d %H')
+        ORDER BY hourLabel
+    </select>
+
+    <!-- 近区间：拦截数量（action='block'） -->
+    <select id="countBlockedBetween" resultType="int">
+        SELECT COUNT(1) FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+          AND action = 'block'
+    </select>
+
+    <!-- 近区间：严重告警（danger_level=4） -->
+    <select id="countSevereBetween" resultType="int">
+        SELECT COUNT(1) FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+          AND danger_level = 4
+    </select>
+
+    <!-- 近区间：独立来源IP数量 -->
+    <select id="countUniqueSourceIpBetween" resultType="int">
+        SELECT COUNT(DISTINCT source_ip) FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+    </select>
+
+    <!-- 近区间：热门URI TopN -->
+    <select id="topUriBetween" resultType="map">
+        SELECT request_uri AS uri, COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+        GROUP BY request_uri
+        ORDER BY total DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 近区间：攻击城市 TopN -->
+    <select id="topCityBetween" resultType="map">
+        SELECT source_city AS city, COUNT(1) AS total
+        FROM waf_logs
+        WHERE log_time &gt;= #{startTime} AND log_time &lt;= #{endTime}
+          AND source_city IS NOT NULL AND source_city != ''
+        GROUP BY source_city
+        ORDER BY total DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

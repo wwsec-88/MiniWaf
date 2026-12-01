@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.WafIpMapper">
+
+    <resultMap id="WafIpListResultMap" type="org.example.miniwaf.model.entity.WafIp">
+        <id column="id" property="id"/>
+        <result column="site_id" property="siteId"/>
+        <result column="ip_address" property="ipAddress"/>
+        <result column="list_type" property="listType"/>
+        <result column="description" property="description"/>
+        <result column="enabled" property="enabled"/>
+        <result column="expires_at" property="expiresAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="created_by" property="createdBy"/>
+    </resultMap>
+
+    <insert id="insertWafIp" parameterType="org.example.miniwaf.model.entity.WafIp" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO waf_ip_list (site_id, ip_address, list_type, description, enabled, expires_at, created_at, updated_at, created_by)
+        VALUES (#{siteId}, #{ipAddress}, #{listType}, #{description}, #{enabled}, #{expiresAt}, FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000), FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000),#{createdBy})
+    </insert>
+
+    <update id="updateWafIp" parameterType="org.example.miniwaf.model.entity.WafIp">
+        UPDATE waf_ip_list SET
+                               site_id = #{siteId},
+                               ip_address = #{ipAddress},
+                               list_type = #{listType},
+                               description = #{description},
+                               enabled = #{enabled},
+                               expires_at = #{expiresAt},
+                               updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000)
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteWafIpById">
+        DELETE FROM waf_ip_list WHERE id = #{id}
+    </delete>
+
+    <select id="findById" resultMap="WafIpListResultMap">
+        SELECT * FROM waf_ip_list WHERE id = #{id}
+    </select>
+
+    <select id="findAll" resultMap="WafIpListResultMap">
+        SELECT * FROM waf_ip_list
+        <where>
+            <if test="siteId != null">site_id = #{siteId}</if>
+            <if test="listType != null">AND list_type = #{listType}</if>
+            <if test="ipAddress != null and ipAddress != ''">AND ip_address = #{ipAddress} </if>
+        </where>
+        ORDER BY created_at DESC
+        <if test="offset != null and limit != null">LIMIT #{offset}, #{limit}</if>
+    </select>
+
+    <select id="findAllCount" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM waf_ip_list
+        <where>
+            <if test="siteId != null">site_id = #{siteId}</if>
+            <if test="listType != null">AND list_type = #{listType}</if>
+            <if test="ipAddress != null and ipAddress != ''">AND ip_address = #{ipAddress} </if>
+        </where>
+    </select>
+
+    <select id="findEnabledByListType" resultMap="WafIpListResultMap" parameterType="map">
+        SELECT * FROM waf_ip_list
+        WHERE site_id=#{siteId} AND list_type = #{listType} AND enabled = TRUE
+          AND (expires_at > UNIX_TIMESTAMP(NOW()) * 1000)
+        ORDER BY created_at DESC
+    </select>
+
+</mapper>

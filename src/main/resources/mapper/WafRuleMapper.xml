@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.WafRuleMapper">
+    <resultMap id="RuleMap" type="org.example.miniwaf.model.entity.WafRule">
+        <id property="ruleId" column="rule_id" />
+        <result property="siteId" column="site_id" />
+        <result property="fieldType" column="field_type" />
+        <result property="matchType" column="match_type" />
+        <result property="pattern" column="pattern" />
+        <result property="action" column="action" />
+        <result property="enabled" column="enabled" jdbcType="BOOLEAN"/>
+        <result property="dangerLevel" column="danger_level" />
+        <result property="attackType" column="attack_type" />
+        <result property="createdAt" column="created_at" />
+        <result property="updatedAt" column="updated_at" />
+    </resultMap>
+<!--    获取全局开启的规则-->
+    <select id="getGlobalEnableRules" resultMap="RuleMap">
+            SELECT * FROM waf_global_rules WHERE enabled = 1 ORDER BY danger_level DESC;
+    </select>
+<!--    获取全局所有规则-->
+    <select id="getGlobalAllRules" resultMap="RuleMap">
+            SELECT * FROM waf_global_rules ORDER BY rule_id ASC LIMIT #{offset},#{size};
+    </select>
+    <!-- 查询全局规则总数 -->
+    <select id="countGlobalRules" resultType="int">
+        SELECT COUNT(*) FROM waf_global_rules;
+    </select>
+
+<!--    多条件分页查询全局规则-->
+    <select id="searchGlobalRules" resultMap="RuleMap" parameterType="map">
+        SELECT * FROM waf_global_rules
+        <where>
+            <if test="enabled != null ">
+                AND enabled = #{enabled}
+            </if>
+            <if test="dangerLevel != null">
+                AND danger_level = #{dangerLevel}
+            </if>
+            <if test="attackType != null">
+                AND attack_type = #{attackType}
+            </if>
+            <if test="pattern != null and pattern.trim() != ''">
+                AND pattern LIKE CONCAT('%', #{pattern}, '%')
+            </if>
+        </where>
+        ORDER BY rule_id ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!--    多条件分页查询全局规则统计-->
+    <select id="countSearchGlobalRules" resultType="int" parameterType="map">
+        SELECT COUNT(*) FROM waf_global_rules
+        <where>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="dangerLevel != null">
+                AND danger_level = #{dangerLevel}
+            </if>
+            <if test="attackType != null">
+                AND attack_type = #{attackType}
+            </if>
+            <if test="pattern != null and pattern.trim() != ''">
+                AND pattern LIKE CONCAT('%', #{pattern}, '%')
+            </if>
+        </where>
+    </select>
+
+
+    <!--    更新全局规则-->
+    <update id="updateGlobalRule" parameterType="org.example.miniwaf.model.entity.WafRule">
+        UPDATE waf_global_rules
+        SET
+        <if test="fieldType != null and fieldType != ''">field_type = #{fieldType},</if>
+        <if test="matchType != null and matchType != ''">match_type = #{matchType},</if>
+        <if test="pattern != null and pattern != ''">pattern = #{pattern},</if>
+        <if test="action != null and action != ''">action = #{action},</if>
+        <if test="enabled != null">enabled = #{enabled},</if>
+        <if test="dangerLevel != null">danger_level = #{dangerLevel},</if>
+        <if test="attackType != null and attackType != ''">attack_type = #{attackType},</if>
+        updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000)
+        WHERE rule_id = #{ruleId};
+    </update>
+<!--   添加全局规则-->
+    <insert id="addGlobalRule" parameterType="org.example.miniwaf.model.entity.WafRule" keyProperty="ruleId" useGeneratedKeys="true">
+            INSERT INTO waf_global_rules (field_type, match_type, pattern, action, enabled, danger_level, attack_type, created_at, updated_at) VALUES (#{fieldType}, #{matchType}, #{pattern}, #{action}, #{enabled}, #{dangerLevel}, #{attackType}, FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000), FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000));
+    </insert>
+<!--    删除全局规则-->
+    <delete id="deleteGlobalRule" parameterType="int">
+            DELETE FROM waf_global_rules WHERE rule_id = #{ruleId};
+    </delete>
+
+
+<!--    获取站点开启的所有规则根据站点id获取-->
+    <select id="getSiteEnableRules" parameterType="int" resultMap="RuleMap">
+            SELECT * FROM waf_site_rules WHERE site_id = #{siteId} and enabled = 1 ORDER BY danger_level DESC;
+    </select>
+<!--    获取全部站点规则-->
+    <select id="getAllSiteRules" resultMap="RuleMap">
+            SELECT * FROM waf_site_rules ORDER BY rule_id ASC LIMIT #{offset},#{size};
+    </select>
+    <!-- 查询站点规则总数 -->
+    <select id="countSiteRules" resultType="int">
+            SELECT COUNT(*) FROM waf_site_rules;
+    </select>
+    <!--    多条件分页查询全局规则-->
+    <select id="searchSiteRules" resultMap="RuleMap" parameterType="map">
+        SELECT * FROM waf_site_rules
+        <where>
+            <if test="siteId != null">
+                AND site_id = #{siteId}
+            </if>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="dangerLevel != null">
+                AND danger_level = #{dangerLevel}
+            </if>
+            <if test="attackType != null">
+                AND attack_type = #{attackType}
+            </if>
+            <if test="keyword != null and keyword.trim() != ''">
+                AND pattern LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY rule_id ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!--    多条件分页查询全局规则统计-->
+    <select id="countSearchSiteRules" resultType="int" parameterType="map">
+        SELECT COUNT(*) FROM waf_site_rules
+        <where>
+            <if test="siteId != null">
+                AND site_id = #{siteId}
+            </if>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="dangerLevel != null">
+                AND danger_level = #{dangerLevel}
+            </if>
+            <if test="attackType != null">
+                AND attack_type = #{attackType}
+            </if>
+            <if test="keyword != null and keyword.trim() != ''">
+                AND pattern LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+    </select>
+    <!--    更新站点规则-->
+    <update id="updateSiteRule" parameterType="org.example.miniwaf.model.entity.WafRule">
+        UPDATE waf_site_rules
+        SET
+            <if test="fieldType != null and fieldType != ''">field_type = #{fieldType},</if>
+            <if test="matchType != null and matchType != ''">match_type = #{matchType},</if>
+            <if test="pattern != null and pattern != ''">pattern = #{pattern},</if>
+            <if test="action != null and action != ''">action = #{action},</if>
+            <if test="enabled != null">enabled = #{enabled},</if>
+            <if test="dangerLevel != null">danger_level = #{dangerLevel},</if>
+            <if test="attackType != null and attackType != ''">attack_type = #{attackType},</if>
+            updated_at = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000)
+        WHERE rule_id = #{ruleId};
+    </update>
+    <!--    添加站点规则-->
+    <insert id="addSiteRule" parameterType="org.example.miniwaf.model.entity.WafRule">
+            INSERT INTO waf_site_rules (site_id, field_type, match_type, pattern, action, enabled, danger_level, attack_type, created_at, updated_at) VALUES (#{siteId}, #{fieldType}, #{matchType}, #{pattern}, #{action}, #{enabled}, #{dangerLevel}, #{attackType}, FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000), FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000));
+    </insert>
+    <!--    删除站点规则-->
+    <delete id="deleteSiteRule" parameterType="int">
+            DELETE FROM waf_site_rules WHERE rule_id = #{ruleId};
+    </delete>
+    <!--    根据站点id查询站点所有规则-->
+    <select id="getFindSiteAllRules" parameterType="int" resultType="org.example.miniwaf.model.entity.WafRule">
+            SELECT * FROM waf_site_rules WHERE site_id = #{siteId} ORDER BY rule_id ASC;
+    </select>
+
+
+</mapper>

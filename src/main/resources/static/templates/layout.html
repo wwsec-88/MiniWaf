@@ -1,0 +1,54 @@
+<script type="text/x-template" id="tpl-layout">
+  <el-container class="layout">
+    <el-aside :width="collapsed ? '64px' : '220px'" class="layout-aside">
+      <div class="aside-top">
+        <span class="logo-text" :style="{opacity: collapsed?0:1}">MiniWAF</span>
+        <i class="el-icon-s-fold collapse-trigger" @click="toggle"></i>
+      </div>
+      <el-menu :default-active="$route.path" router background-color="#fff" active-text-color="#409EFF" text-color="#303133" :collapse="collapsed" class="el-menu-vertical-demo">
+        <el-menu-item index="/dashboard"><i class="el-icon-data-analysis"></i><span slot="title">仪表盘</span></el-menu-item>
+        <template v-for="r in $router && $router.options && $router.options.routes">
+          <template v-if="r && r.path==='/'">
+            <template v-for="c in r.children">
+              <template v-if="c && c.path && ['dashboard','profile',''].indexOf(c.path)===-1">
+                <el-menu-item v-if="!c.children || c.children.length===0" :index="'/' + (c.path||'')" :key="c.path"><span slot="title">{{(c.meta&&c.meta.title)||c.path}}</span></el-menu-item>
+                <el-submenu v-else :index="'sub-' + (c.path||'')" :key="c.path">
+                  <template slot="title"><span>{{(c.meta&&c.meta.title)||c.path}}</span></template>
+                  <el-menu-item v-for="cc in c.children" :key="(c.path||'') + '-' + (cc.path||'')" :index="'/' + [c.path, cc.path].filter(Boolean).join('/')">
+                    <span slot="title">{{(cc.meta&&cc.meta.title)||cc.path}}</span>
+                  </el-menu-item>
+                </el-submenu>
+              </template>
+            </template>
+          </template>
+        </template>
+      </el-menu>
+      <div class="aside-footer" v-if="!collapsed">
+        <span class="aside-small">MiniWAF v1.0</span>
+        <el-tooltip effect="dark" content="收起侧边栏" placement="top">
+          <i class="el-icon-s-fold collapse-trigger" @click="toggle"></i>
+        </el-tooltip>
+      </div>
+    </el-aside>
+    <!-- collapsed floating button -->
+    <div v-if="collapsed" style="position: fixed; left: 12px; bottom: 16px; z-index: 10;">
+      <el-tooltip effect="dark" content="展开侧边栏" placement="right">
+        <el-button circle icon="el-icon-s-unfold" @click="toggle"></el-button>
+      </el-tooltip>
+    </div>
+    <el-container>
+      <el-header height="56px" class="layout-header">
+        <div class="layout-title">{{$route.meta.title || 'MiniWAF'}}</div>
+        <div>
+          <el-link type="primary" :underline="false" style="margin-right:12px" @click="$router.push('/profile')">{{user.username}}（{{user.role}}）</el-link>
+          <el-button size="mini" @click="logout">退出登录</el-button>
+        </div>
+      </el-header>
+      <el-main class="layout-main">
+        <router-view></router-view>
+      </el-main>
+    </el-container>
+  </el-container>
+</script>
+
+

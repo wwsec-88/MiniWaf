@@ -1,0 +1,32 @@
+<script type="text/x-template" id="tpl-certs">
+  <div>
+    <div class="table-toolbar">
+      <el-upload
+        action="/api/cert/upload"
+        :headers="uploadHeaders"
+        :show-file-list="false"
+        :before-upload="beforeUpload"
+        :on-success="onSuccess"
+        :on-error="onError"
+        accept=".crt">
+        <el-button type="primary" icon="el-icon-plus">上传证书</el-button>
+      </el-upload>
+      <el-button @click="load" icon="el-icon-refresh">刷新</el-button>
+    </div>
+
+    <el-table :data="items" v-loading="loading" border>
+      <el-table-column prop="certId" label="ID" width="80"></el-table-column>
+      <el-table-column prop="fileName" label="文件名"></el-table-column>
+      <el-table-column prop="fileSize" label="大小" :formatter="(r)=> (r.fileSize/1024).toFixed(1)+'KB'"></el-table-column>
+      <el-table-column prop="filePath" label="路径"></el-table-column>
+      <el-table-column prop="createdAt" label="上传时间" :formatter="(r)=> (window.formatTs?window.formatTs(r.createdAt):r.createdAt)"></el-table-column>
+      <el-table-column label="操作" width="160" fixed="right">
+        <template slot-scope="{row}">
+          <el-button size="mini" type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+  </div>
+</script>
+
+

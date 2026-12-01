@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.miniwaf.mapper.AttackTypeMapper">
+
+    <resultMap id="AttackTypeMap" type="org.example.miniwaf.model.entity.AttackType">
+        <id column="attack_types_id" property="attackTypesId"/>
+        <result column="attack_name" property="attackName"/>
+        <result column="attack_dsp" property="attackDsp"/>
+    </resultMap>
+
+    <select id="getAttackTypeLists" resultMap="AttackTypeMap">
+        select * from attack_types order by attack_types_id asc
+    </select>
+
+    <select id="getAttackTypeById" resultMap="AttackTypeMap">
+        select * from attack_types where attack_types_id = #{attackTypesId}
+    </select>
+
+    <insert id="addAttackType" parameterType="org.example.miniwaf.model.entity.AttackType">
+        insert into attack_types (attack_name, attack_dsp)
+        values (#{attackName}, #{attackDsp})
+    </insert>
+
+    <update id="updateAttackType">
+        update attack_types
+        set attack_name = #{attackName},
+            attack_dsp = #{attackDsp}
+        where attack_types_id = #{attackTypesId}
+    </update>
+
+    <delete id="deleteAttackType">
+        delete from attack_types where attack_types_id = #{attackTypesId}
+    </delete>
+
+</mapper>

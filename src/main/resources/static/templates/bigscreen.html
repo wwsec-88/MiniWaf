@@ -1,0 +1,124 @@
+<style>
+  .bs-root{ --bs-bg:#0a1428; --bs-panel:#0e2038; --bs-border:#1b3a5c; --bs-cyan:#00e5ff; --bs-text:#cfe8ff; --bs-dim:#6e8fb0;
+    background:var(--bs-bg); color:var(--bs-text); padding:12px; height:100%; min-height:78vh;
+    display:flex; flex-direction:column; gap:10px; box-sizing:border-box;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif; }
+  .bs-root.bs-fallback{ position:fixed; inset:0; z-index:9999; overflow:auto; min-height:100vh; }
+  .bs-root:fullscreen{ background:var(--bs-bg); overflow:auto; }
+  .bs-header{ display:flex; align-items:center; justify-content:space-between; padding:6px 14px;
+    background:linear-gradient(90deg,rgba(0,120,255,.18),rgba(0,229,255,.08),rgba(0,120,255,.18));
+    border:1px solid var(--bs-border); border-radius:6px; }
+  .bs-title{ font-size:22px; font-weight:700; letter-spacing:4px;
+    background:linear-gradient(90deg,#7fdfff,#00e5ff,#4d9fff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .bs-clock{ font-size:15px; color:var(--bs-cyan); font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  .bs-actions{ display:flex; align-items:center; gap:12px; }
+  .bs-live{ color:#2ee66b; font-size:12px; animation:bs-blink 1.6s infinite; }
+  @keyframes bs-blink{ 0%,100%{opacity:1} 50%{opacity:.35} }
+  .bs-btn{ background:rgba(0,229,255,.12); color:var(--bs-cyan); border:1px solid var(--bs-cyan);
+    border-radius:4px; padding:5px 16px; font-size:13px; cursor:pointer; }
+  .bs-btn:hover{ background:rgba(0,229,255,.28); }
+  .bs-kpi{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+  .bs-card{ background:linear-gradient(160deg,var(--bs-panel),#0b1a30); border:1px solid var(--bs-border);
+    border-radius:6px; padding:12px 16px; position:relative; overflow:hidden; }
+  .bs-card::after{ content:""; position:absolute; left:0; top:0; width:100%; height:2px;
+    background:linear-gradient(90deg,transparent,var(--bs-cyan),transparent); }
+  .bs-card .k{ font-size:12px; color:var(--bs-dim); letter-spacing:2px; }
+  .bs-card .v{ font-size:30px; font-weight:700; color:#fff; font-variant-numeric:tabular-nums; line-height:1.25; }
+  .bs-card .v .u{ font-size:13px; color:var(--bs-dim); margin-left:4px; font-weight:400; }
+  .bs-card.warn .v{ color:#ffb454; } .bs-card.danger .v{ color:#ff6b6b; }
+  .bs-card.ok .v{ color:#2ee66b; } .bs-card.cyan .v{ color:var(--bs-cyan); }
+  .bs-main{ flex:1; display:grid; gap:10px; min-height:0;
+    grid-template-columns:1.15fr 1.15fr 1.5fr; grid-template-rows:1.15fr .9fr;
+    grid-template-areas:"trend map donuts" "ipbar uribar latest"; }
+  .bs-panel{ background:linear-gradient(180deg,var(--bs-panel),#0b1a30); border:1px solid var(--bs-border);
+    border-radius:6px; display:flex; flex-direction:column; min-height:0; }
+  .bs-panel .t{ padding:8px 14px 4px; font-size:14px; color:#9fe8ff; letter-spacing:2px;
+    border-bottom:1px solid rgba(27,58,92,.6); display:flex; justify-content:space-between; align-items:center; }
+  .bs-panel .t i{ width:6px; height:6px; border-radius:50%; background:var(--bs-cyan); box-shadow:0 0 8px var(--bs-cyan); display:inline-block; margin-right:8px; }
+  .bs-panel .b{ flex:1; min-height:0; position:relative; }
+  .bs-chart{ position:absolute; inset:0; }
+  .a-trend{ grid-area:trend; } .a-map{ grid-area:map; } .a-donuts{ grid-area:donuts; }
+  .a-ip{ grid-area:ipbar; } .a-uri{ grid-area:uribar; } .a-latest{ grid-area:latest; }
+  .bs-donuts{ display:flex; flex-direction:column; }
+  .bs-donuts .b{ display:flex; flex-direction:column; }
+  .bs-donut-half{ flex:1; position:relative; min-height:0; }
+  .bs-latest-list{ position:absolute; inset:0; overflow-y:auto; padding:6px 12px; }
+  .bs-latest-list::-webkit-scrollbar{ width:4px; } .bs-latest-list::-webkit-scrollbar-thumb{ background:#1b3a5c; border-radius:2px; }
+  .bs-row{ padding:7px 6px; border-bottom:1px dashed rgba(27,58,92,.7); font-size:12px; }
+  .bs-row .l1{ display:flex; justify-content:space-between; gap:8px; }
+  .bs-row .ip{ color:var(--bs-cyan); font-family:Consolas,monospace; }
+  .bs-row .tm{ color:var(--bs-dim); }
+  .bs-row .uri{ color:#93a9c4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+  .bs-tag{ display:inline-block; padding:1px 8px; border-radius:3px; font-size:11px; margin-right:6px; }
+  .bs-tag.t1{ background:rgba(46,230,107,.15); color:#2ee66b; border:1px solid rgba(46,230,107,.4); }
+  .bs-tag.t2{ background:rgba(255,180,84,.15); color:#ffb454; border:1px solid rgba(255,180,84,.4); }
+  .bs-tag.t3{ background:rgba(255,107,107,.15); color:#ff6b6b; border:1px solid rgba(255,107,107,.4); }
+  .bs-tag.t4{ background:rgba(255,61,87,.22); color:#ff3d57; border:1px solid rgba(255,61,87,.5); }
+  .bs-empty{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--bs-dim); font-size:13px; }
+</style>
+<script type="text/x-template" id="tpl-bigscreen">
+  <div class="bs-root" ref="bsRoot" :class="{ 'bs-fallback': fallbackFs }">
+    <div class="bs-header">
+      <div class="bs-title">◈ MINIWAF 安全态势感知大屏</div>
+      <div class="bs-clock">{{ now }}</div>
+      <div class="bs-actions">
+        <span class="bs-live">● LIVE</span>
+        <button class="bs-btn" @click="toggleFullscreen">{{ isFs ? '退出全屏' : '全屏展示' }}</button>
+      </div>
+    </div>
+
+    <div class="bs-kpi">
+      <div class="bs-card cyan"><div class="k">近 24H 攻击事件</div><div class="v">{{stats.attacks24h||0}}<span class="u">次</span></div></div>
+      <div class="bs-card ok"><div class="k">已拦截</div><div class="v">{{stats.blocked24h||0}}<span class="u">次</span></div></div>
+      <div class="bs-card danger"><div class="k">严重告警</div><div class="v">{{stats.severe24h||0}}<span class="u">次</span></div></div>
+      <div class="bs-card"><div class="k">攻击来源 IP</div><div class="v">{{stats.uniqueIp24h||0}}<span class="u">个</span></div></div>
+      <div class="bs-card warn"><div class="k">拦截率</div><div class="v">{{blockRate}}<span class="u">%</span></div></div>
+    </div>
+
+    <div class="bs-main">
+      <div class="bs-panel a-trend">
+        <div class="t"><span><i></i>近 24 小时攻击趋势</span></div>
+        <div class="b"><div id="bs-trend" class="bs-chart"></div></div>
+      </div>
+
+      <div class="bs-panel a-map">
+        <div class="t"><span><i></i>攻击来源地理溯源</span><span style="color:#6e8fb0;font-size:11px">单击下钻 · 双击返回全国</span></div>
+        <div class="b"><div id="bs-map" class="bs-chart"></div></div>
+      </div>
+
+      <div class="bs-panel a-donuts bs-donuts">
+        <div class="t"><span><i></i>攻击画像</span></div>
+        <div class="b">
+          <div class="bs-donut-half"><div id="bs-type-pie" class="bs-chart"></div></div>
+          <div class="bs-donut-half"><div id="bs-danger-pie" class="bs-chart"></div></div>
+        </div>
+      </div>
+
+      <div class="bs-panel a-ip">
+        <div class="t"><span><i></i>攻击 IP TOP 8</span></div>
+        <div class="b"><div id="bs-ip-top" class="bs-chart"></div></div>
+      </div>
+
+      <div class="bs-panel a-uri">
+        <div class="t"><span><i></i>高频攻击 URI TOP 8</span></div>
+        <div class="b"><div id="bs-uri-top" class="bs-chart"></div></div>
+      </div>
+
+      <div class="bs-panel a-latest">
+        <div class="t"><span><i></i>实时攻击播报</span></div>
+        <div class="b">
+          <div class="bs-latest-list" v-if="latest.length">
+            <div class="bs-row" v-for="(item, idx) in latest" :key="item.logId||idx">
+              <div class="l1">
+                <span><span class="bs-tag" :class="'t'+(item.dangerLevel||1)">{{dangerText(item.dangerLevel)}}</span><span class="ip">{{item.sourceIp}}</span></span>
+                <span class="tm">{{formatTs(item.logTime)}}</span>
+              </div>
+              <div class="uri" :title="item.uri">{{item.requestMethod}} {{item.uri}}</div>
+            </div>
+          </div>
+          <div class="bs-empty" v-else>暂无攻击事件</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</script>

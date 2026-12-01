@@ -1,0 +1,74 @@
+<script type="text/x-template" id="tpl-monitor">
+  <div>
+    <el-row :gutter="12" style="margin-bottom:12px;">
+      <el-col :span="6"><el-card shadow="never"><div style="font-size:12px;color:#909399">CPU(系统)</div><div style="font-size:22px;">{{percent(host.cpu.systemCpuLoad)}}</div></el-card></el-col>
+      <el-col :span="6"><el-card shadow="never"><div style="font-size:12px;color:#909399">CPU(进程)</div><div style="font-size:22px;">{{percent(host.cpu.processCpuLoad)}}</div></el-card></el-col>
+      <el-col :span="6"><el-card shadow="never"><div style="font-size:12px;color:#909399">物理内存</div><div style="font-size:22px;">{{bytes(host.memory.used)}} / {{bytes(host.memory.total)}}</div></el-card></el-col>
+      <el-col :span="6"><el-card shadow="never"><div style="font-size:12px;color:#909399">JVM堆</div><div style="font-size:22px;">{{bytes(host.jvm.heapUsed)}} / {{bytes(host.jvm.heapMax)}}</div></el-card></el-col>
+    </el-row>
+
+    <el-row :gutter="12">
+      <el-col :span="8"><el-card shadow="never"><div slot="header">CPU</div><div id="mon-cpu" style="height:220px;"></div></el-card></el-col>
+      <el-col :span="8"><el-card shadow="never"><div slot="header">内存</div><div id="mon-mem" style="height:220px;"></div></el-card></el-col>
+      <el-col :span="8"><el-card shadow="never"><div slot="header">磁盘占用</div><div id="mon-disk" style="height:220px;"></div></el-card></el-col>
+    </el-row>
+
+    <el-row :gutter="12" style="margin-top:12px;">
+      <el-col :span="12"><el-card shadow="never"><div slot="header">CPU近况</div><div id="mon-cpu-line" style="height:260px;"></div></el-card></el-col>
+      <el-col :span="12"><el-card shadow="never"><div slot="header">内存近况</div><div id="mon-mem-line" style="height:260px;"></div></el-card></el-col>
+    </el-row>
+
+    <el-row :gutter="12" style="margin-top:12px;">
+      <el-col :span="24"><el-card shadow="never"><div slot="header">系统信息</div>
+        <el-row :gutter="12">
+          <el-col :span="12">
+            <el-card shadow="never" body-style="padding:0;">
+              <div style="padding:0 0 8px 0;">
+                <el-table :data="[{k:'核心数',v:host.cpu.availableProcessors},{k:'系统使用率',v:percent(host.cpu.systemCpuLoad)},{k:'进程使用率',v:percent(host.cpu.processCpuLoad)},{k:'空闲率',v:percent(host.cpu.idlePercent)}]" size="mini" border>
+                  <el-table-column prop="k" label="CPU" width="140"></el-table-column>
+                  <el-table-column prop="v" label="值"></el-table-column>
+                </el-table>
+              </div>
+            </el-card>
+          </el-col>
+          <el-col :span="12">
+            <el-card shadow="never" body-style="padding:0;">
+              <el-table :data="[{k:'总内存',v:bytes(host.memory.total)},{k:'已用内存',v:bytes(host.memory.used)},{k:'剩余内存',v:bytes(host.memory.total - host.memory.used)},{k:'JVM堆(已用/最大)',v:bytes(host.jvm.heapUsed)+' / '+bytes(host.jvm.heapMax)}]" size="mini" border>
+                <el-table-column prop="k" label="内存/JVM" width="160"></el-table-column>
+                <el-table-column prop="v" label="值"></el-table-column>
+              </el-table>
+            </el-card>
+          </el-col>
+        </el-row>
+        <el-row :gutter="12" style="margin-top:12px;">
+          <el-col :span="12">
+            <el-card shadow="never" body-style="padding:0;">
+              <el-table :data="[{k:'主机名',v:host.system.hostname},{k:'IP',v:host.system.hostAddress},{k:'OS',v:host.system.osName+' '+host.system.osVersion+' ('+host.system.osArch+')'},{k:'PID',v:host.system.pid},{k:'Uptime',v:human(host.system.uptimeMs)}]" size="mini" border>
+                <el-table-column prop="k" label="系统" width="160"></el-table-column>
+                <el-table-column prop="v" label="值"></el-table-column>
+              </el-table>
+            </el-card>
+          </el-col>
+          <el-col :span="12">
+            <el-card shadow="never" body-style="padding:0;">
+              <el-table :data="[{k:'Java',v:host.jvm.vmName+' '+host.jvm.vmVersion},{k:'Vendor',v:host.jvm.vmVendor},{k:'Java版本',v:host.jvm.javaVersion},{k:'JAVA_HOME',v:host.jvm.javaHome},{k:'工作目录',v:host.jvm.userDir},{k:'启动时间',v: dayjs(host.jvm.startTimeMs).format('YYYY-MM-DD HH:mm:ss')},{k:'启动参数',v:host.jvm.inputArgs}]" size="mini" border>
+                <el-table-column prop="k" label="JVM" width="160"></el-table-column>
+                <el-table-column prop="v" label="值"></el-table-column>
+              </el-table>
+            </el-card>
+          </el-col>
+        </el-row>
+        <el-card shadow="never" style="margin-top:12px;" body-style="padding:0;">
+          <el-table :data="host.disks||[]" size="mini" border>
+            <el-table-column prop="path" label="磁盘"></el-table-column>
+            <el-table-column prop="total" label="总容量" :formatter="(r)=>bytes(r.total)"></el-table-column>
+            <el-table-column prop="used" label="已用" :formatter="(r)=>bytes(r.used)"></el-table-column>
+            <el-table-column prop="usedPercent" label="使用率" :formatter="(r)=>percent(r.usedPercent)"></el-table-column>
+          </el-table>
+        </el-card>
+      </el-card></el-col>
+    </el-row>
+  </div>
+</script>
+
+

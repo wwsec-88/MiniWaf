@@ -1,0 +1,71 @@
+# miniWAF 一键部署 (MySQL + Redis + miniWAF + 演示后端站点)
+#
+#   cd docker && docker compose up -d --build
+#
+# 管理控制台: http://<主机>:9191   (admin 首次密码见 MINIWAF_ADMIN_PASSWORD / 控制台输出)
+# 演示后端:   nginx 容器(仅内网),在控制台添加站点: targetIp=nginx targetPort=80 localPort=7801
+# 之后访问    http://<主机>:7801 即经过 WAF 防护
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: miniwaf-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: miniwaf
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p123456 --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: miniwaf-redis
+    restart: unless-stopped
+    command: redis-server --requirepass 123456
+    volumes:
+      - redis-data:/data
+
+  # 演示用后端站点(仅容器网络内可达,端口不映射到宿主机)
+  demo-site:
+    image: nginx:alpine
+    container_name: miniwaf-demo-site
+    restart: unless-stopped
+
+  miniwaf:
+    build: .
+    container_name: miniwaf-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      MINIWAF_DB_URL: "jdbc:mysql://mysql:3306/miniwaf?useSSL=false&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true"
+      MINIWAF_DB_USERNAME: miniwaf
+      MINIWAF_DB_PASSWORD: "123456"
+      MINIWAF_REDIS_HOST: redis
+      MINIWAF_REDIS_PORT: "6379"
+      MINIWAF_REDIS_PASSWORD: "123456"
+      # 请替换为你自己生成的随机密钥:openssl rand -base64 48
+      MINIWAF_JWT_SECRET: "change-me-generate-with-openssl-rand-base64-48-please-please"
+      MINIWAF_ADMIN_PASSWORD: "MiniWaf@Demo123"
+      TZ: Asia/Shanghai
+    ports:
+      - "9191:9191"
+      # WAF 站点监听端口段(在控制台创建站点时从这里选 localPort,如 7801)
+      - "7800-7820:7800-7820"
+
+volumes:
+  mysql-data:
+  redis-data:

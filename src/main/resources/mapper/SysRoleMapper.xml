@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.SysRoleMapper">
+
+    <resultMap id="SysRoleResult" type="org.example.miniwaf.model.entity.SysRole">
+        <id column="role_id" property="roleId"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_key" property="roleKey"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="sort" property="sort"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="org.example.miniwaf.model.entity.SysRole" useGeneratedKeys="true" keyProperty="roleId">
+        INSERT INTO sys_roles (role_name, role_key, status, remark, sort, created_at, updated_at)
+        VALUES (#{roleName}, #{roleKey}, #{status}, #{remark}, #{sort}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="update" parameterType="org.example.miniwaf.model.entity.SysRole">
+        UPDATE sys_roles SET
+            role_name=#{roleName},
+            role_key=#{roleKey},
+            status=#{status},
+            remark=#{remark},
+            sort=#{sort},
+            updated_at=#{updatedAt}
+        WHERE role_id=#{roleId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sys_roles WHERE role_id=#{roleId}
+    </delete>
+
+    <select id="findById" resultMap="SysRoleResult">
+        SELECT * FROM sys_roles WHERE role_id=#{roleId}
+    </select>
+
+    <select id="findByKey" resultMap="SysRoleResult">
+        SELECT * FROM sys_roles WHERE role_key=#{roleKey}
+    </select>
+
+    <select id="findAll" resultMap="SysRoleResult">
+        SELECT * FROM sys_roles ORDER BY sort ASC, role_id ASC
+    </select>
+
+    <select id="findByUserId" resultMap="SysRoleResult">
+        SELECT r.* FROM sys_roles r
+        INNER JOIN sys_user_roles ur ON ur.role_id=r.role_id
+        WHERE ur.user_id=#{userId}
+        ORDER BY r.sort ASC, r.role_id ASC
+    </select>
+
+</mapper>
+
+
+
+
+
+

@@ -1,0 +1,161 @@
+<script type="text/x-template" id="tpl-users">
+    <div>
+        <div class="table-toolbar">
+            <el-button type="primary" icon="el-icon-plus" @click="openCreate">新增用户</el-button>
+            <el-button icon="el-icon-refresh" @click="load">刷新</el-button>
+        </div>
+
+        <el-table :data="pagedItems" v-loading="loading" border>
+            <el-table-column prop="userId" label="ID" width="80"></el-table-column>
+            <el-table-column prop="username" label="用户名" width="160"></el-table-column>
+            <el-table-column prop="email" label="邮箱" width="220"></el-table-column>
+
+            <el-table-column label="角色" width="260">
+                <template slot-scope="scope">
+                    <span>{{ getRoleNames(scope.row.userId, scope.row.role) }}</span>
+                    <el-button type="text" size="mini" @click="openRole(scope.row)">设置</el-button>
+                </template>
+            </el-table-column>
+
+            <el-table-column prop="status" label="状态" width="120"></el-table-column>
+
+            <el-table-column label="创建时间" width="180">
+                <template slot-scope="scope">{{ formatTs(scope.row.createdAt) }}</template>
+            </el-table-column>
+
+            <el-table-column label="更新时间" width="180">
+                <template slot-scope="scope">{{ formatTs(scope.row.updatedAt) }}</template>
+            </el-table-column>
+
+            <el-table-column label="操作" width="280" fixed="right">
+                <template slot-scope="{row}">
+                    <el-button size="mini" @click="edit(row)">编辑</el-button>
+                    <el-button size="mini" type="warning" @click="openPwd(row)">改密</el-button>
+                    <el-button size="mini" type="danger" @click="del(row)">删除</el-button>
+                </template>
+            </el-table-column>
+        </el-table>
+
+        <div style="margin-top:8px;" class="text-right">
+            <el-pagination
+                    layout="prev, pager, next, jumper, sizes, total"
+                    :page-sizes="[10,20,50]"
+                    :page-size.sync="query.size"
+                    :current-page.sync="query.page"
+                    :total="total"
+            ></el-pagination>
+        </div>
+
+        <!-- 新增/编辑用户 -->
+        <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="560px">
+            <el-form :model="form" label-width="120px">
+                <el-form-item label="用户名">
+                    <el-input v-model="form.username"></el-input>
+                </el-form-item>
+
+                <template v-if="!form.userId">
+                    <el-form-item label="密码">
+                        <el-input v-model="form.password" show-password></el-input>
+                        <div class="el-form-item__extra">至少8位，需包含字母/数字/特殊字符中至少两种</div>
+                    </el-form-item>
+                </template>
+
+                <el-form-item label="邮箱">
+                    <el-input v-model="form.email"></el-input>
+                </el-form-item>
+
+                <!-- ✅ 默认角色：有 RBAC 列表就用 RBAC；否则兜底 admin/user -->
+                <el-form-item label="默认角色">
+                    <!-- 有RBAC -->
+                    <el-select
+                            v-if="hasRbacRoles"
+                            v-model="form.defaultRoleId"
+                            style="width:100%"
+                            placeholder="请选择角色"
+                    >
+                        <el-option
+                                v-for="r in roleOpts"
+                                :key="r.roleId"
+                                :value="r.roleId"
+                                :label="r.roleName"
+                        />
+                    </el-select>
+
+                    <!-- 无RBAC兜底 -->
+                    <el-select
+                            v-else
+                            v-model="form.role"
+                            style="width:100%"
+                    >
+                        <el-option value="admin" label="管理员"></el-option>
+                        <el-option value="user" label="普通用户"></el-option>
+                    </el-select>
+
+                    <div class="el-form-item__extra">
+                        有 RBAC 时此处直接选择 RBAC 角色并写入关联；没有 RBAC 才使用 admin/user 兜底。
+                    </div>
+                </el-form-item>
+
+                <el-form-item label="状态">
+                    <el-select v-model="form.status" style="width:100%">
+                        <el-option value="active" label="正常"></el-option>
+                        <el-option value="inactive" label="禁用"></el-option>
+                    </el-select>
+                </el-form-item>
+            </el-form>
+
+            <div slot="footer">
+                <el-button @click="dialogVisible=false">取 消</el-button>
+                <el-button type="primary" @click="save">保 存</el-button>
+            </div>
+        </el-dialog>
+
+        <!-- RBAC：分配角色 -->
+        <el-dialog title="分配角色" :visible.sync="roleVisible" width="520px">
+            <el-form :model="roleForm" label-width="120px">
+                <el-form-item label="选择角色">
+                    <el-select v-model="roleForm.roleIds" multiple style="width:100%" placeholder="请选择角色">
+                        <el-option
+                                v-for="r in roleOpts"
+                                :key="r.roleId"
+                                :value="r.roleId"
+                                :label="r.roleName + ' (' + r.roleKey + ')'"
+                        />
+                    </el-select>
+                </el-form-item>
+            </el-form>
+
+            <div slot="footer">
+                <el-button @click="roleVisible=false">取 消</el-button>
+                <el-button type="primary" @click="saveRoles">保 存</el-button>
+            </div>
+        </el-dialog>
+
+        <!-- 修改密码 -->
+        <el-dialog title="修改密码" :visible.sync="pwdVisible" width="480px">
+            <el-form :model="pwdForm" label-width="120px">
+                <el-form-item label="用户ID">
+                    <el-input v-model="pwdForm.userId" disabled></el-input>
+                </el-form-item>
+
+                <el-form-item label="原密码">
+                    <el-input v-model="pwdForm.oldPassword" show-password></el-input>
+                </el-form-item>
+
+                <el-form-item label="新密码">
+                    <el-input v-model="pwdForm.newPassword" show-password></el-input>
+                    <div class="el-form-item__extra">至少8位，需包含字母/数字/特殊字符中至少两种</div>
+                </el-form-item>
+
+                <el-form-item label="确认新密码">
+                    <el-input v-model="pwdForm.confirmPassword" show-password></el-input>
+                </el-form-item>
+            </el-form>
+
+            <div slot="footer">
+                <el-button @click="pwdVisible=false">取 消</el-button>
+                <el-button type="primary" @click="changePwd">确 定</el-button>
+            </div>
+        </el-dialog>
+    </div>
+</script>

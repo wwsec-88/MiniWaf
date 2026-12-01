@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.miniwaf.mapper.WafUserMapper">
+
+    <resultMap id="WafUserResultMap" type="org.example.miniwaf.model.entity.WafUser">
+        <id column="user_id" property="userId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="email" property="email"/>
+        <result column="role" property="role"/>
+        <result column="status" property="status"/>
+        <result column="last_login" property="lastLogin"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="org.example.miniwaf.model.entity.WafUser" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO waf_users (username, password, email, role, status, last_login, created_at, updated_at)
+        VALUES (#{username}, #{password}, #{email}, #{role}, #{status}, #{lastLogin}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="update" parameterType="org.example.miniwaf.model.entity.WafUser">
+        UPDATE waf_users SET
+            username = #{username},
+            email = #{email},
+            role = #{role},
+            status = #{status},
+            last_login = #{lastLogin},
+            updated_at = #{updatedAt}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updatePassword" parameterType="org.example.miniwaf.model.entity.WafUser">
+        UPDATE waf_users SET
+            password = #{password}, updated_at = #{updatedAt}
+        WHERE user_id = #{userId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM waf_users WHERE user_id = #{userId}
+    </delete>
+
+    <select id="findById" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users WHERE user_id = #{userId}
+    </select>
+
+    <select id="findByUsername" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users WHERE username = #{username}
+    </select>
+
+    <select id="findUserStatus" resultType="String">
+        SELECT status FROM waf_users WHERE username = #{username}
+    </select>
+
+    <select id="findByEmail" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users WHERE email = #{email}
+    </select>
+
+    <select id="findAll" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users ORDER BY created_at DESC
+    </select>
+
+    <select id="findByRole" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users WHERE role = #{role} ORDER BY created_at DESC
+    </select>
+
+    <select id="findByStatus" resultMap="WafUserResultMap">
+        SELECT * FROM waf_users WHERE status = #{status} ORDER BY created_at DESC
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM waf_users
+    </select>
+
+    <select id="countByRole" resultType="int">
+        SELECT COUNT(*) FROM waf_users WHERE role = #{role}
+    </select>
+
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM waf_users WHERE status = #{status}
+    </select>
+
+    <update id="updateLastLogin">
+        UPDATE waf_users SET last_login = FLOOR(UNIX_TIMESTAMP(NOW(3)) * 1000) WHERE user_id = #{userId}
+    </update>
+
+</mapper>

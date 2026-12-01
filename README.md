@@ -199,21 +199,6 @@ cd docker && docker compose up -d --build
 - **取真实 IP**:黑白名单与 CC 防护使用 TCP 对端地址,**不信任 X-Forwarded-For**(不可伪造)。因此部署在 CDN/上级反代之后时,所有请求会显示为上游 IP,请自行扩展真实 IP 透传逻辑。
 - **日志隐私**:WAF 日志会保存完整请求头/请求体(含 Cookie、Authorization 等),属检测取证需要;日志接口已收敛到 RBAC 授权范围,请勿授予低权限角色。**开源部署前请修改初始密码并轮换所有凭据。**
 
-## 开源部署前检查清单
-
-- [ ] 轮换 MySQL / Redis 密码与 AI 平台 API Key(历史配置文件中出现过的凭据一律视为已泄露)
-- [ ] 设置 `MINIWAF_JWT_SECRET` 随机密钥
-- [ ] 重新生成 `certs/` 下的证书与私钥
-- [ ] 确认 `.gitignore` 生效(`certs/`、`uploads/`、`application-local.properties` 不入库)
-
-## 已知限制与路线图
-
-- multipart 上传的**文件内容**暂不参与规则检测(仅文件名/扩展名),webshell 上传防护依赖扩展名规则;计划支持文件内容扫描
-- 正则规则无匹配超时保护,复杂回溯正则可能拖慢检测线程;请只添加可信正则(已内置编译缓存)
-- JSON 请求体仅解析顶层字段,深层嵌套/非常规编码(GBK 等)的参数可能漏检 `args` 类规则(仍受 `request_body` 全文规则覆盖)
-- 管理端删除/启停类接口使用 GET 动词(历史遗留),建议后续改 POST/DELETE
-- 日志详情中的敏感头(Authorization/Cookie)暂无脱敏,建议内网部署或后续加脱敏
-- Spring Boot 2.6 / Netty 4.1.68 版本偏旧,计划升级到受支持的版本线
 
 ## License
 
